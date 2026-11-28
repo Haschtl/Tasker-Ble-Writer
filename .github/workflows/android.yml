@@ -4,10 +4,17 @@ on:
   push:
     branches: [ master, main ]
   pull_request:
+  release:
+    types: [created]
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Needed for the release-upload step below (gh release upload) - not
+    # required for the plain push/PR build+artifact path, but harmless
+    # there either way.
+    permissions:
+      contents: write
     # build.gradle only adds the twofortyfouram Maven repo (GitHub Packages -
     # requires auth even for public packages) when these two env vars are
     # set; without them, resolving com.twofortyfouram:* (the Tasker/Locale
@@ -47,3 +54,12 @@ jobs:
         with:
           name: ble-writer-debug-apk
           path: bleWriterPluginSettingApp/build/outputs/apk/debug/*.apk
+
+      # Workflow artifacts (above) aren't release assets - they only live on
+      # the run itself and expire after 90 days. Attaches the same debug
+      # APK to the release directly so it shows up under "Assets" there too.
+      - name: Attach APK to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ github.event.release.tag_name }}" bleWriterPluginSettingApp/build/outputs/apk/debug/*.apk
