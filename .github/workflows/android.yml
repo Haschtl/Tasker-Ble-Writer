@@ -8,6 +8,15 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # build.gradle only adds the twofortyfouram Maven repo (GitHub Packages -
+    # requires auth even for public packages) when these two env vars are
+    # set; without them, resolving com.twofortyfouram:* (the Tasker/Locale
+    # plugin SDK) fails with "Could not find ...:9.0.0" even though the
+    # packages exist. The default GITHUB_TOKEN already has read access to
+    # public packages in any org, no extra secret needed.
+    env:
+      GITHUB_USERNAME: ${{ github.actor }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
