@@ -28,12 +28,14 @@ jobs:
           java-version: '21'
           cache: gradle
 
-      - name: Install Android SDK components
-        uses: android-actions/setup-android@v3
-        with:
-          api-level: 34
-          build-tools: 34.0.0
-
+      # ubuntu-latest already ships a working Android SDK (ANDROID_HOME) with
+      # platform 34 / build-tools 34.0.0 preinstalled - matching this project's
+      # own gradle.properties. android-actions/setup-android@v3 used to run
+      # here instead, but its own internal "sdkmanager tools" call fails
+      # outright ("Failed to find package 'tools'" - that legacy package is
+      # long gone from Google's repository) on the runner's current
+      # cmdline-tools version, crashing the whole step for no reason this
+      # project actually needs that action for.
       - name: Grant execute permission for Gradle
         run: chmod +x gradlew
 
