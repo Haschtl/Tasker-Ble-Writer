@@ -21,6 +21,11 @@
     <string name="ble_Characteristic_Guid_Hint">Characteristic Guid: FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF</string>
     <string name="ble_Value_Hint">Value</string>
     <string name="ble_Value_Send_As_Text_Label">Send value as plain text (serial/UTF-8)</string>
+    <string name="ble_Wait_For_Response_Label">Wait for write confirmation (uncheck for fire-and-forget)</string>
+    <string name="ble_Verbose_Feedback_Label">Show a debug Toast with the write result</string>
+    <string name="ble_debug_write_ok">BLE write OK (%1$s)</string>
+    <string name="ble_debug_write_failed">BLE write failed: GATT status %1$d (%2$s)</string>
+    <string name="ble_debug_connection_dropped">BLE connection dropped: GATT status %1$d (%2$s)</string>
     <string name="ble_scan_title">Select a device</string>
     <string name="ble_scan_status_scanning">Scanning\u2026</string>
     <string name="ble_scan_status_finished">Select a device (scan finished)</string>

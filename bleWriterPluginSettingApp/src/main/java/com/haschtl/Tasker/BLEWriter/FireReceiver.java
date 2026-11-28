@@ -39,6 +39,8 @@ public final class FireReceiver extends AbstractPluginSettingReceiver {
         mgr.setCharacteristicGuid(jsonObject.optString("BLE_Characteristic_Guid", ""));
         mgr.setValue(jsonObject.optString("BLE_Value", ""));
         mgr.setSendAsText(jsonObject.optBoolean("BLE_Send_As_Text", false));
+        mgr.setWaitForResponse(jsonObject.optBoolean("BLE_Wait_For_Response", true));
+        mgr.setVerboseFeedback(jsonObject.optBoolean("BLE_Verbose_Feedback", false));
         return bundle;
     }
 }

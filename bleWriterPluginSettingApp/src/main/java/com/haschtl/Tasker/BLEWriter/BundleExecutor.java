@@ -10,8 +10,11 @@ import android.bluetooth.BluetoothProfile;
 import android.content.Context;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import androidx.annotation.RequiresApi;
 import android.util.Log;
+import android.widget.Toast;
 import java.nio.charset.Charset;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -24,8 +27,41 @@ public class BundleExecutor extends BluetoothGattCallback {
     private Queue<BLEBundleManager> todo = new ConcurrentLinkedQueue<>();
     private BluetoothGatt gattDevice;
     private BluetoothAdapter bluetoothAdapter;
+    private Context appContext;
     private static Semaphore activeConversationLock = new Semaphore(1);
     static BundleExecutor executor;
+
+    // BluetoothGattCallback methods fire on whatever thread the BLE stack
+    // happens to call back on (not guaranteed to be the main thread, unlike
+    // FireReceiver's own direct Toast.makeText() calls) - Toast requires a
+    // prepared Looper, so route through the main thread explicitly here
+    // instead of assuming one's already current.
+    private void postToast(String message) {
+        if (appContext == null) return;
+        new Handler(Looper.getMainLooper()).post(() ->
+                Toast.makeText(appContext, message, Toast.LENGTH_LONG).show());
+    }
+
+    // Only the codes actually worth distinguishing for debugging a failed
+    // write against this kind of custom GATT server - anything else just
+    // shows the raw numeric status, which is still far more than nothing.
+    private static String gattStatusName(int status) {
+        switch (status) {
+            case BluetoothGatt.GATT_SUCCESS: return "SUCCESS";
+            case 2: return "READ_NOT_PERMITTED";
+            case 3: return "WRITE_NOT_PERMITTED";
+            case 5: return "INSUFFICIENT_AUTHENTICATION";
+            case 6: return "REQUEST_NOT_SUPPORTED";
+            case 7: return "INVALID_OFFSET";
+            case 8: return "INSUFFICIENT_AUTHORIZATION";
+            case 13: return "INVALID_ATTRIBUTE_LENGTH";
+            case 15: return "INSUFFICIENT_ENCRYPTION";
+            case 133: return "GATT_ERROR (often: wrong service/characteristic, or link not actually ready yet)";
+            case 137: return "CONNECTION_CONGESTED";
+            case BluetoothGatt.GATT_FAILURE: return "GATT_FAILURE";
+            default: return "UNKNOWN";
+        }
+    }
 
     private static byte[] hexStringToByteArray(String s) {
         int len = s.length();
@@ -53,6 +89,7 @@ public class BundleExecutor extends BluetoothGattCallback {
 
     private BundleExecutor(Context context, Bundle bundle){
         currentBLEBundleManager = new BLEBundleManager(bundle);
+        appContext = context.getApplicationContext();
         BluetoothManager manager = (BluetoothManager) context.getSystemService(Context.BLUETOOTH_SERVICE);
         bluetoothAdapter = manager != null ? manager.getAdapter() : BluetoothAdapter.getDefaultAdapter();
         BluetoothDevice device = bluetoothAdapter != null ? bluetoothAdapter.getRemoteDevice(currentBLEBundleManager.getDeviceAddress()) : null;
@@ -117,6 +154,14 @@ public class BundleExecutor extends BluetoothGattCallback {
                 else
                     Play(currentBLEBundleManager, gatt);
             else if (newState == BluetoothGatt.STATE_DISCONNECTED || status == BluetoothGatt.GATT_FAILURE) {
+                // status != GATT_SUCCESS here means the link actually went
+                // wrong (e.g. encryption/bonding failed) rather than a plain
+                // disconnect once work was done - the exact case that was
+                // previously invisible without adb logcat.
+                if (status != BluetoothGatt.GATT_SUCCESS && currentBLEBundleManager != null
+                        && currentBLEBundleManager.getVerboseFeedback()) {
+                    postToast(appContext.getString(R.string.ble_debug_connection_dropped, status, gattStatusName(status)));
+                }
                 activeConversationLock.release();
                 gatt.close();
                 executor = null;
@@ -151,10 +196,17 @@ public class BundleExecutor extends BluetoothGattCallback {
     {
         try {
             gattDevice = gatt;
+            boolean verbose = currentBLEBundleManager != null && currentBLEBundleManager.getVerboseFeedback();
             if (status != BluetoothGatt.GATT_SUCCESS){
+                if (verbose) {
+                    postToast(appContext.getString(R.string.ble_debug_write_failed, status, gattStatusName(status)));
+                }
                 //write failed, retrying
                 Play(currentBLEBundleManager, gattDevice);
                 return;
+            }
+            if (verbose) {
+                postToast(appContext.getString(R.string.ble_debug_write_ok, characteristic.getUuid().toString()));
             }
             //write successful
             if (!todo.isEmpty()) {
@@ -177,7 +229,9 @@ public class BundleExecutor extends BluetoothGattCallback {
         if (bluetoothGattCharacteristic == null) {
             throw new IllegalStateException("Service or characteristic not found on device");
         }
-        bluetoothGattCharacteristic.setWriteType(BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT);
+        bluetoothGattCharacteristic.setWriteType(BLEBundleManager.getWaitForResponse()
+                ? BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                : BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE);
         return bluetoothGattCharacteristic;
     }
 

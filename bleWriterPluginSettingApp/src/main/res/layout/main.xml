@@ -120,6 +120,24 @@
         android:layout_marginRight="6dip"
         android:text="@string/ble_Value_Send_As_Text_Label" />
 
+    <CheckBox
+        android:id="@+id/BLE_Wait_For_Response"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="6dip"
+        android:layout_marginTop="8dip"
+        android:layout_marginRight="6dip"
+        android:text="@string/ble_Wait_For_Response_Label" />
+
+    <CheckBox
+        android:id="@+id/BLE_Verbose_Feedback"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="6dip"
+        android:layout_marginTop="8dip"
+        android:layout_marginRight="6dip"
+        android:text="@string/ble_Verbose_Feedback_Label" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

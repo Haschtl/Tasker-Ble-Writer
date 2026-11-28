@@ -102,6 +102,8 @@ public final class EditActivity extends AbstractAppCompatPluginActivity {
         ((EditText) findViewById(R.id.BLE_Characteristic_Guid)).setText(previousBundle.getCharacteristicGuid());
         ((EditText) findViewById(R.id.BLE_Value)).setText(previousBundle.getValue());
         ((CheckBox) findViewById(R.id.BLE_Send_As_Text)).setChecked(previousBundle.getSendAsText());
+        ((CheckBox) findViewById(R.id.BLE_Wait_For_Response)).setChecked(previousBundle.getWaitForResponse());
+        ((CheckBox) findViewById(R.id.BLE_Verbose_Feedback)).setChecked(previousBundle.getVerboseFeedback());
     }
 
 
@@ -122,6 +124,8 @@ public final class EditActivity extends AbstractAppCompatPluginActivity {
             bundleInterface.setCharacteristicGuid(((EditText) findViewById(R.id.BLE_Characteristic_Guid)).getText().toString());
             bundleInterface.setValue(((EditText) findViewById(R.id.BLE_Value)).getText().toString());
             bundleInterface.setSendAsText(((CheckBox) findViewById(R.id.BLE_Send_As_Text)).isChecked());
+            bundleInterface.setWaitForResponse(((CheckBox) findViewById(R.id.BLE_Wait_For_Response)).isChecked());
+            bundleInterface.setVerboseFeedback(((CheckBox) findViewById(R.id.BLE_Verbose_Feedback)).isChecked());
             bundleInterface.toBundle().putLong("com.haschtl.Tasker.BLEWriter.extra.INT_VERSION_CODE", AppBuildInfo.getVersionCode(getApplicationContext()));
             return bundleInterfaceToJson(bundleInterface);
         } catch (Exception ex) {
@@ -187,6 +191,8 @@ public final class EditActivity extends AbstractAppCompatPluginActivity {
         outState.putString("STATE_CHARACTERISTIC", ((EditText) findViewById(R.id.BLE_Characteristic_Guid)).getText().toString());
         outState.putString("STATE_VALUE", ((EditText) findViewById(R.id.BLE_Value)).getText().toString());
         outState.putBoolean("STATE_TEXT_MODE", ((CheckBox) findViewById(R.id.BLE_Send_As_Text)).isChecked());
+        outState.putBoolean("STATE_WAIT_FOR_RESPONSE", ((CheckBox) findViewById(R.id.BLE_Wait_For_Response)).isChecked());
+        outState.putBoolean("STATE_VERBOSE_FEEDBACK", ((CheckBox) findViewById(R.id.BLE_Verbose_Feedback)).isChecked());
     }
 
     private void restoreFromInstanceState(@NonNull Bundle state) {
@@ -195,6 +201,8 @@ public final class EditActivity extends AbstractAppCompatPluginActivity {
         ((EditText) findViewById(R.id.BLE_Characteristic_Guid)).setText(state.getString("STATE_CHARACTERISTIC", ""));
         ((EditText) findViewById(R.id.BLE_Value)).setText(state.getString("STATE_VALUE", ""));
         ((CheckBox) findViewById(R.id.BLE_Send_As_Text)).setChecked(state.getBoolean("STATE_TEXT_MODE", false));
+        ((CheckBox) findViewById(R.id.BLE_Wait_For_Response)).setChecked(state.getBoolean("STATE_WAIT_FOR_RESPONSE", true));
+        ((CheckBox) findViewById(R.id.BLE_Verbose_Feedback)).setChecked(state.getBoolean("STATE_VERBOSE_FEEDBACK", false));
     }
 
     private JSONObject bundleInterfaceToJson(BLEBundleManager mgr) throws Exception {
@@ -204,6 +212,8 @@ public final class EditActivity extends AbstractAppCompatPluginActivity {
         obj.put("BLE_Characteristic_Guid", mgr.getCharacteristicGuid());
         obj.put("BLE_Value", mgr.getValue());
         obj.put("BLE_Send_As_Text", mgr.getSendAsText());
+        obj.put("BLE_Wait_For_Response", mgr.getWaitForResponse());
+        obj.put("BLE_Verbose_Feedback", mgr.getVerboseFeedback());
         return obj;
     }
 
@@ -215,6 +225,8 @@ public final class EditActivity extends AbstractAppCompatPluginActivity {
         mgr.setCharacteristicGuid(jsonObject.optString("BLE_Characteristic_Guid", ""));
         mgr.setValue(jsonObject.optString("BLE_Value", ""));
         mgr.setSendAsText(jsonObject.optBoolean("BLE_Send_As_Text", false));
+        mgr.setWaitForResponse(jsonObject.optBoolean("BLE_Wait_For_Response", true));
+        mgr.setVerboseFeedback(jsonObject.optBoolean("BLE_Verbose_Feedback", false));
         return bundle;
     }
 
